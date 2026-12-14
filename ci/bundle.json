@@ -1,0 +1,61 @@
+{
+  "submission": {
+    "schema_version": 3,
+    "problem": "pq-theory",
+    "kind": "lemma",
+    "title": "Beaver-triple preprocessing budget: secure multiplication correct iff c = a*b, mask reuse leaks exact input difference",
+    "claim": "Exact Beaver-triple preprocessing budget for secure multiplication, with the protocol structure inside the theorem. Core-only Lean 4.36 (imports []): triple (a, b, c), private inputs x, y, public openings d = x - a and e = y - b, and reconstructed output z = c + e * a + d * b + d * e in Rat, the field layer. BT.main proves jointly: (1) exact error propagation z - x * y = c - a * b, so the output error is exactly the triple defect, neither damped nor amplified by the inputs; (2) this single multiplication is correct, z = x * y, if and only if the triple is correct, c = a * b -- correctness of the triple is necessary already for one input pair, not only universally; (3) correctness for every input pair holds if and only if c = a * b; (4) a defective triple is wrong on every input by the same constant shift c - a * b; (5) the public openings alone determine neither input: every prescribed input pair (x', y') is consistent with the openings for suitable masks; (6) reusing one mask a for two inputs leaks their exact difference, (x1 - a) - (x2 - a) = x1 - x2, with equal openings iff equal inputs; (7) with fresh masks the opening difference carries no information: every prescribed difference is attainable for fixed inputs. Correct triple and one-time masks are each exactly necessary and jointly sufficient.",
+    "novelty": "Checked the credited pq-theory entries (337 credited) and open PR titles (416 open, base research) on 2026-12-14 with keyword checks for beaver, triple, preprocessing, secure multiplication, mpc, threshold signing, correlated randomness, opening, mask and reuse: no credited or open Beaver-triple or secure-multiplication preprocessing budget; the nearest neighbours are correlated-agreement thresholds for Reed-Solomon families, Merkle opening binding, batched Reed-Solomon opening budgets and WOTS+C reuse, distinguished in prior_art. That Beaver triples for secure multiplication are standard is disclosed as such. The new content claimed here is the exact joint frontier formalized core-only with the protocol ontology inside the statement: output error equals triple defect exactly, single-instance correctness already forces c = a * b, defective triples fail on every input by one constant shift, openings are consistent with every input pair, mask reuse leaks the exact input difference while fresh masks make every opening difference attainable. This is the preprocessing budget underlying threshold and MPC-in-the-head signing, distinct from agreement, opening-binding and hash-chain reuse results.",
+    "prior_art": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-theory/pull/129",
+        "relationship": "Credited: exact correlated-agreement threshold for bilinear Reed-Solomon word families. Correlated agreement of codewords; no Beaver triple, opening or mask-reuse budget."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-theory/pull/25",
+        "relationship": "Credited: adaptive two-opening Merkle authentication-path binding in the QROM. Hash-path opening binding; no secure-multiplication preprocessing."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-theory/pull/661",
+        "relationship": "Open: batched Reed-Solomon opening exceptional-challenge budget. Polynomial opening challenges; no triple defect or mask reuse."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-theory/pull/619",
+        "relationship": "Open: WOTS+C two-signature reuse. Hash-chain one-time-signature reuse; no correlated-randomness mask reuse."
+      },
+      {
+        "reference": "D. Beaver, Efficient multiparty protocols using circuit randomization, CRYPTO 1991",
+        "relationship": "Standard background: Beaver triples (a, b, a*b) and openings d = x - a, e = y - b for secure multiplication. Disclosed; the exact iff frontier and core-only formalization here are the claimed content."
+      },
+      {
+        "reference": "O. Goldreich, S. Micali, A. Wigderson, How to play any mental game, STOC 1987; R. Cramer, I. Damgard, Y. Ishai, Share conversion, pseudorandom secret-sharing and applications to secure distributed computing, TCC 2005",
+        "relationship": "Standard background: preprocessing / correlated randomness for secure computation. Disclosed; no share-generation, verification of triples, or distributional privacy claim is made here."
+      }
+    ],
+    "research_direction": "Exact Beaver-triple budget: defect propagates unchanged to output; openings hide inputs; one-time masks are necessary.",
+    "provenance": {
+      "mode": "discovery",
+      "sources": [],
+      "discovery_basis": "Checked the credited pq-theory entries (337) and open PR titles (416, base research) on 2026-12-14: keyword checks for beaver/triple/preprocessing/secure multiplication/mpc/threshold signing/correlated randomness/opening/mask/reuse give no Beaver-triple preprocessing budget; near neighbours are correlated-agreement thresholds, Merkle and Reed-Solomon openings, and WOTS+C reuse. Beaver triples are standard and disclosed in novelty/prior_art; the exact iff frontier, defect propagation and mask-reuse leakage formalization were worked out independently with AI assistance, no prior proof source used."
+    },
+    "evidence": {
+      "kind": "formal",
+      "artifact_path": "research/artifacts/beaver-triple-preprocessing-budget.json",
+      "reproduce": "Run the pinned Policy v7 verifier on BT.main (core-only, imports [])."
+    },
+    "dependencies": [],
+    "attribution": {
+      "wallet": "0x0000000000000000000000000000000000000000",
+      "contributions": "CI smoke-test bundle.",
+      "license": "CC0-1.0 OR MIT OR Apache-2.0"
+    },
+    "limitations": "Model scope: the field layer over Rat, where the triple, inputs, openings and output are field elements and the reconstruction z = c + e * a + d * b + d * e is exact; this is not arithmetic modulo a prime or in a ring with zero divisors, and no claim is made about generating or verifying triples (OT extension, homomorphic encryption, sacrifice checks), about additive or Shamir sharing of the triple and inputs among parties, or about malicious security. Opening privacy is represented only algebraically: every prescribed input pair is consistent with the openings for suitable masks, and fresh masks make every opening difference attainable, with no distributional or simulation-based claim. Mask reuse is modelled for one reused mask across two inputs, where the leaked quantity is exactly the input difference. The result is the exact preprocessing budget secure multiplication must respect: a correct triple c = a * b and one-time masks, each necessary, jointly sufficient, with defects propagating to the output unchanged."
+  },
+  "artifact": {
+    "version": 2,
+    "imports": [],
+    "source": "set_option linter.unusedVariables false\nset_option linter.deprecated false\nnamespace BT\n\n/-- Beaver-triple preprocessing budget for secure multiplication: triple\n`(a, b, c)`, private inputs `x, y`, public openings `d = x - a`,\n`e = y - b`, and reconstructed output `z = c + e * a + d * b + d * e`,\nall in `Rat` (the field/response layer). -/\ntheorem main (a b c x y d e z : Rat)\n    (hd : d = x - a) (he : e = y - b)\n    (hz : z = c + e * a + d * b + d * e) :\n    -- (1) exact error propagation: output error is exactly the triple defect\n    z - x * y = c - a * b\n    -- (2) this one multiplication is correct iff the triple is correct\n    ∧ (z = x * y ↔ c = a * b)\n    -- (3) correctness for every input pair iff the triple is correct\n    ∧ ((∀ x' y' : Rat,\n          c + (y' - b) * a + (x' - a) * b + (x' - a) * (y' - b) = x' * y')\n        ↔ c = a * b)\n    -- (4) a defective triple is wrong on every input, by the same shift\n    ∧ (c ≠ a * b → z ≠ x * y ∧ z = x * y + (c - a * b))\n    -- (5) the public openings alone determine neither input: every\n    --     prescribed input pair is consistent with them for some masks\n    ∧ (∀ x' y' : Rat, ∃ a' b' : Rat, d = x' - a' ∧ e = y' - b')\n    -- (6) reusing one mask `a` for two inputs leaks their exact difference\n    ∧ (∀ x1 x2 : Rat, (x1 - a) - (x2 - a) = x1 - x2\n        ∧ ((x1 - a) = (x2 - a) ↔ x1 = x2))\n    -- (7) with fresh masks the opening difference carries no information:\n    --     every prescribed difference is attainable for fixed inputs\n    ∧ (∀ x1 x2 t : Rat, ∃ a1 a2 : Rat, (x1 - a1) - (x2 - a2) = t) := by\n  have herr : z - x * y = c - a * b := by rw [hz, hd, he]; grind\n  refine ⟨herr, ⟨fun h => by grind, fun h => by grind⟩, ⟨?_, ?_⟩, ?_, ?_, ?_, ?_⟩\n  · intro h\n    have := h 0 0\n    grind\n  · intro h x' y'\n    grind\n  · intro h\n    constructor <;> grind\n  · intro x' y'\n    exact ⟨x' - d, y' - e, by grind, by grind⟩\n  · intro x1 x2\n    constructor <;> grind\n  · intro x1 x2 t\n    exact ⟨0, t - (x1 - x2), by grind⟩\n\nend BT\n",
+    "theorem": "BT.main",
+    "dependencies": []
+  }
+}
